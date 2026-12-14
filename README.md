@@ -1,32 +1,34 @@
 # Class Action Settlements Tracker (Antigravity)
 
-Migrated from the Claude artifact export to run directly in Antigravity with a local file-backed Python 3 stdlib server (`server.py`) and zero external runtime dependencies.
+Live tracker (auto-refreshed every Monday via GitHub Actions):
+**https://joshuatswellander-ai.github.io/class-action-claims/**
+
+Migrated from the Claude artifact export to run both:
+1. **Hosted on GitHub Pages** (phone-accessible HTTPS link, refreshed every Monday at 14:00 UTC via `.github/workflows/weekly-refresh.yml`, with `localStorage` marks + CSV import/export).
+2. **Locally via `server.py`** (Python 3 stdlib server storing marks in `my-data/marks.json` and keeping `my-data/my-marks.csv` synced on every edit).
+
+## Privacy & safety boundaries
+- Personal marks (`my-data/`), watchlist, and your profile (`~/claims/profile.md`) are **never committed** to this repository (`.gitignore` excludes `my-data/` and `profile.md`).
+- Fill requests instruct Antigravity (in a local desktop/IDE session) to fill only basic contact/payment fields from `~/claims/profile.md`, leave all purchase/eligibility questions and attestations to you, and **never click Submit**.
 
 ## What's here
-- `server.py`: Local HTTP server (`http://127.0.0.1:8765`) serving `index.html` and persisting marks, watchlist, and refreshed settlements in `my-data/`. Automatically migrates `my-data/my-marks.csv` to `my-data/marks.json` and keeps `my-data/my-marks.csv` synced on every change.
-- `index.html`: The Open Settlements web UI (filtering, watchlist, one-click refresh from Claimday's GitHub mirror, CSV export, and copyable Antigravity fill requests).
-- `refresh.py`: Plain Python 3 script that turns Claimday's CSV into `my-data/settlements.json` while preserving `first_seen` dates.
-- `my-data/`:
-  - `settlements.json`: Open settlements as of the latest refresh.
-  - `marks.json` & `my-marks.csv`: Your filed and skipped marks (kept in sync automatically).
-  - `watchlist.json`: Your saved watchlist terms.
-- `data-mirror/`: Shallow clone of `https://github.com/96ssg/class-action-settlements-data.git`.
-- `profile-template.md`: Save as `~/claims/profile.md` on your own computer (never store personal details in this repo or `my-data/`).
-- `fill-request-template.txt`: Copyable prompt for an Antigravity desktop/IDE browser session.
+- `index.html`: Dual-mode Open Settlements web UI (automatically uses `server.py` locally or `./data/settlements.json` + `localStorage` on GitHub Pages, with Import/Export marks CSV).
+- `server.py`: Local HTTP server (`http://127.0.0.1:8765`) with file-backed persistence and live refresh.
+- `refresh.py`: Plain Python 3 script turning Claimday's CSV into `data/settlements.json` while preserving `first_seen` dates.
+- `.github/workflows/weekly-refresh.yml`: Scheduled Monday refresh + GitHub Pages deploy + optional weekly SMTP email digest.
+- `send_digest.py`: Formats and sends/drafts a settlement digest via Antigravity's `gmail` CLI.
+- `profile-template.md` & `fill-request-template.txt`: Local profile template (`~/claims/profile.md`) and fill-request prompt.
 - `tests/`: Pytest suite (`test_refresh.py` and `test_server.py`).
-- `page.html`: Original Claude artifact export kept for reference.
-- `docs/`: Original design notes and build plan.
 
-## Running
+## Optional: automated Monday email from GitHub Actions
+To have GitHub Actions also email you automatically every Monday after refreshing, add these repository secrets under **Settings → Secrets and variables → Actions**:
+- `GMAIL_USER`: your Gmail address
+- `GMAIL_APP_PASSWORD`: a [Google App Password](https://myaccount.google.com/apppasswords)
+- `DIGEST_TO` *(optional)*: recipient address (defaults to `GMAIL_USER`)
+
+## Running locally
 ```bash
 python3 server.py --port 8765
-```
-
-## Refreshing settlements
-Click **Refresh list** in the web UI, or run:
-```bash
-git -C data-mirror pull --ff-only
-python3 refresh.py data-mirror/open-settlements.csv my-data/settlements.json $(date -u +%F) my-data/settlements.json
 ```
 
 ## Running tests
