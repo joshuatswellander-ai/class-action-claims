@@ -62,6 +62,9 @@ jobs:
           mkdir -p _site/data
           cp index.html _site/index.html
           cp data/settlements.json _site/data/settlements.json
+          if [ -f data/seed-marks.json ]; then
+            cp data/seed-marks.json _site/data/seed-marks.json
+          fi
           cp profile-template.md _site/profile-template.md
           cp fill-request-template.txt _site/fill-request-template.txt
 
@@ -90,24 +93,45 @@ jobs:
             exit 0
           fi
           python3 - <<'PY'
-          import os, smtplib
+          import datetime, json, os, smtplib
           from email.message import EmailMessage
 
-          summary = open("/tmp/refresh-summary.txt", encoding="utf-8").read().strip()
-          page_url = os.environ.get("PAGE_URL", "")
+          doc = json.load(open("data/settlements.json", encoding="utf-8"))
+          marks = json.load(open("data/seed-marks.json", encoding="utf-8")) if os.path.exists("data/seed-marks.json") else {}
+          refreshed = doc["refreshed"]
+          end = (datetime.date.fromisoformat(refreshed) + datetime.timedelta(days=14)).isoformat()
+          unmarked = [i for i in doc["items"] if i["id"] not in marks]
+          new_items = [i for i in unmarked if i.get("first_seen") == refreshed]
+          soon = [i for i in unmarked if i.get("deadline") and i["deadline"] <= end]
+
+          lines = [
+              f"Open Settlements tracker: {os.environ.get('PAGE_URL', '')}",
+              "",
+              f"{len(unmarked)} new/unmarked settlements to review ({len(new_items)} added this week, {len(soon)} closing within 14 days).",
+          ]
+          if new_items:
+              lines += ["", "New this week:"] + [
+                  f"- {i['name']} ({i['payout']}; {i['proof'] or 'proof: check site'}; deadline {i['deadline'] or 'n/a'})"
+                  for i in new_items[:15]
+              ]
+          if soon:
+              lines += ["", "Unmarked closing within 14 days:"] + [
+                  f"- {i['deadline']}: {i['name']} ({i['proof'] or 'proof: check site'})"
+                  for i in soon[:15]
+              ]
+          lines += [
+              "",
+              "Data: Claimday (https://claimday.96ssg.com/claims/), CC BY 4.0. "
+              "Not legal advice — always verify eligibility on the official claim site.",
+          ]
+
           sender = os.environ["GMAIL_USER"]
           to_addr = os.environ.get("DIGEST_TO") or sender
-
           msg = EmailMessage()
-          msg["Subject"] = "Weekly Open Class Action Settlements Digest"
+          msg["Subject"] = f"Weekly Open Settlements Digest ({refreshed}) — {len(unmarked)} new to review"
           msg["From"] = sender
           msg["To"] = to_addr
-          msg.set_content(
-              f"Open Settlements tracker: {page_url}\n\n"
-              f"{summary}\n\n"
-              "Data: Claimday (https://claimday.96ssg.com/claims/), CC BY 4.0. "
-              "Not legal advice — always verify eligibility on the official claim site."
-          )
+          msg.set_content("\n".join(lines))
           with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
               smtp.login(sender, os.environ["GMAIL_APP_PASSWORD"])
               smtp.send_message(msg)

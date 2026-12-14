@@ -170,7 +170,7 @@ PayPal or Venmo email/handle:
 Never fill in: Social Security number, bank account numbers, passwords.`;
 $('profile').textContent = PROFILE;
 
-let items = [], marks = {}, terms = [], refreshed = '', shown = 60, loaded = false, mode = 'static';
+let items = [], marks = {}, seedMarks = {}, localMarks = {}, terms = [], refreshed = '', shown = 60, loaded = false, mode = 'static';
 
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -293,9 +293,22 @@ function setItems(doc) {
   render();
 }
 
+function rebuildMarks() {
+  const merged = {};
+  for (const [k, v] of Object.entries(seedMarks)) {
+    if (v && (v.status === 'filed' || v.status === 'skip')) merged[k] = v;
+  }
+  for (const [k, v] of Object.entries(localMarks)) {
+    if (!v) continue;
+    if (v.status === 'open') delete merged[k];
+    else if (v.status === 'filed' || v.status === 'skip') merged[k] = v;
+  }
+  marks = merged;
+}
+
 function saveLocalState() {
   try {
-    localStorage.setItem(LS_MARKS, JSON.stringify(marks));
+    localStorage.setItem(LS_MARKS, JSON.stringify(localMarks));
     localStorage.setItem(LS_WATCH, JSON.stringify(terms));
   } catch {}
 }
@@ -304,14 +317,15 @@ function loadLocalState() {
   try {
     const rawM = JSON.parse(localStorage.getItem(LS_MARKS) || '{}');
     if (rawM && typeof rawM === 'object') {
-      marks = {};
+      localMarks = {};
       for (const [k, v] of Object.entries(rawM)) {
-        if (v && (v.status === 'filed' || v.status === 'skip')) marks[k] = v;
+        if (v && (v.status === 'filed' || v.status === 'skip' || v.status === 'open')) localMarks[k] = v;
       }
     }
     const rawW = JSON.parse(localStorage.getItem(LS_WATCH) || '[]');
     if (Array.isArray(rawW)) terms = rawW.filter(x => typeof x === 'string' && x.trim());
   } catch {}
+  rebuildMarks();
 }
 
 async function api(url, opts = {}) {
@@ -329,8 +343,13 @@ async function act(id, a) {
     return;
   }
   if (mode === 'static') {
-    if (a === 'undo') delete marks[id];
-    else marks[id] = {status: a, at: new Date().toISOString()};
+    if (a === 'undo') {
+      if (seedMarks[id]) localMarks[id] = {status: 'open'};
+      else delete localMarks[id];
+    } else {
+      localMarks[id] = {status: a, at: new Date().toISOString()};
+    }
+    rebuildMarks();
     saveLocalState();
     render();
     return;
@@ -462,7 +481,8 @@ async function importMarksCSVFile(file) {
       toast(`Imported ${count} marks.`);
     } catch (e) { toast('Import failed: ' + e.message); }
   } else {
-    marks = {...marks, ...imported};
+    localMarks = {...localMarks, ...imported};
+    rebuildMarks();
     saveLocalState();
     render();
     toast(`Imported ${count} marks into this browser.`);
@@ -517,9 +537,16 @@ const timer = setTimeout(() => { if (!loaded) $('msg').textContent = "The settle
     } catch {}
   }
   try {
-    const res = await fetch('./data/settlements.json', {cache: 'no-store'});
+    const [res, seedRes] = await Promise.all([
+      fetch('./data/settlements.json', {cache: 'no-store'}),
+      fetch('./data/seed-marks.json', {cache: 'no-store'}).catch(() => null)
+    ]);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const doc = await res.json();
+    if (seedRes && seedRes.ok) {
+      const s = await seedRes.json().catch(() => ({}));
+      if (s && typeof s === 'object') seedMarks = s;
+    }
     clearTimeout(timer);
     mode = 'static';
     $('refreshBtn').hidden = true;
