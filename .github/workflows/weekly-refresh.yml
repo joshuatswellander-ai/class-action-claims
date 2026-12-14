@@ -1,0 +1,115 @@
+name: Weekly Settlement Refresh & Deploy
+
+on:
+  schedule:
+    # Mondays at 14:00 UTC (6:00 AM PT / 7:00 AM PDT)
+    - cron: "0 14 * * 1"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-and-refresh"
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh settlements from Claimday mirror
+        id: refresh
+        run: |
+          git clone --depth 1 https://github.com/96ssg/class-action-settlements-data.git /tmp/claimday-mirror
+          TODAY=$(date -u +%F)
+          mkdir -p data
+          PREV="-"
+          if [ -f data/settlements.json ]; then
+            PREV="data/settlements.json"
+          fi
+          python3 refresh.py /tmp/claimday-mirror/open-settlements.csv "$PREV" "$TODAY" data/settlements.json | tee /tmp/refresh-summary.txt
+          echo "today=$TODAY" >> "$GITHUB_OUTPUT"
+
+      - name: Commit updated settlements if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet data/settlements.json; then
+            git add data/settlements.json
+            git commit -m "chore: refresh open settlements (${{ steps.refresh.outputs.today }})"
+            git push
+          else
+            echo "No settlement changes to commit."
+          fi
+
+      - name: Prepare static site bundle
+        run: |
+          mkdir -p _site/data
+          cp index.html _site/index.html
+          cp data/settlements.json _site/data/settlements.json
+          cp profile-template.md _site/profile-template.md
+          cp fill-request-template.txt _site/fill-request-template.txt
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Send optional weekly email digest (if SMTP secrets configured)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DIGEST_TO: ${{ secrets.DIGEST_TO }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          if [ -z "$GMAIL_USER" ] || [ -z "$GMAIL_APP_PASSWORD" ]; then
+            echo "GMAIL_USER / GMAIL_APP_PASSWORD secrets not set; skipping automated SMTP email."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os, smtplib
+          from email.message import EmailMessage
+
+          summary = open("/tmp/refresh-summary.txt", encoding="utf-8").read().strip()
+          page_url = os.environ.get("PAGE_URL", "")
+          sender = os.environ["GMAIL_USER"]
+          to_addr = os.environ.get("DIGEST_TO") or sender
+
+          msg = EmailMessage()
+          msg["Subject"] = "Weekly Open Class Action Settlements Digest"
+          msg["From"] = sender
+          msg["To"] = to_addr
+          msg.set_content(
+              f"Open Settlements tracker: {page_url}\n\n"
+              f"{summary}\n\n"
+              "Data: Claimday (https://claimday.96ssg.com/claims/), CC BY 4.0. "
+              "Not legal advice — always verify eligibility on the official claim site."
+          )
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
+              smtp.login(sender, os.environ["GMAIL_APP_PASSWORD"])
+              smtp.send_message(msg)
+          print("Sent weekly email digest to", to_addr)
+          PY

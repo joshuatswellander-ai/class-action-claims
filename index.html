@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open settlements</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d2bd8'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='18' font-weight='bold' fill='white'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mut:light-dark(#5d6170,#a3a6b8);--line:light-dark(#e3e5ec,#262838);--soft:light-dark(#f3f4f8,#161827);--acc:light-dark(#1d2bd8,#8f99ff);--accbg:light-dark(#e9ebff,#1c2154);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#11703c,#6fd69b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:24px;margin-bottom:10px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+header{background:var(--acc);color:#fff;padding:34px 0 26px}
+header a{color:#fff}
+.head-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px}
+.head-actions{display:flex;flex-wrap:wrap;gap:8px}
+.head-actions button,.head-actions label.btn{min-height:40px;padding:7px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer;font-size:15px}
+.head-actions button:hover,.head-actions label.btn:hover{background:rgba(255,255,255,.22);border-color:#fff}
+.head-actions button:disabled{opacity:.6;cursor:wait}
+.lede{margin:10px 0 18px;max-width:62ch;opacity:.92}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px}
+.stat{cursor:default}.stat.clickable{cursor:pointer}.stat.clickable:hover{text-decoration:underline}
+.stat b{display:block;font:600 30px/1.1 Spectral,Georgia,serif}.stat span{font-size:14px;opacity:.9}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button,textarea{font:inherit;font-size:16px;color:var(--ink)}
+input[type=search],input[type=text],select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+input[type=search]{flex:1 1 220px}
+label.chk{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px;color:var(--mut)}
+label.chk input{width:18px;height:18px;accent-color:var(--acc)}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+section{padding:22px 0}
+.watch{background:var(--accbg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 12px;font-size:15px}
+.chip button{min-height:32px;padding:0 10px;border:0;background:none;color:var(--mut)}
+.note{color:var(--mut);font-size:14px;margin:6px 0}
+ul.list{list-style:none;margin:0;padding:0}
+li.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:16px 0;border-bottom:1px solid var(--line)}
+li.row.done{opacity:.6}
+.name{font-weight:600;font-size:17px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;color:var(--mut);margin-top:3px}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.badge.np{background:light-dark(#dff5e8,#12301f);color:var(--ok)}
+.badge.new{background:var(--acc);color:#fff}
+.badge.st{background:var(--ink);color:var(--bg)}
+.badge.st-filed{background:var(--ok);color:#fff}
+.due{text-align:right;font-size:14px;color:var(--mut);white-space:nowrap}
+.due b{display:block;font-size:17px;color:var(--ink)}
+.due.hot b{color:var(--warn)}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:500}
+.empty{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:20px;margin:12px 0}
+.empty p{margin:0 0 12px}
+.empty .ctl{margin-top:8px}
+.more{text-align:center;padding:16px 0}
+details{background:var(--soft);border-radius:10px;padding:4px 16px;margin:8px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto}
+ol{padding-left:22px}
+#msg{min-height:22px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:min(92vw,520px);text-align:center}
+.toast.on{opacity:1}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color:var(--mut)}
+@media(max-width:600px){.bar{position:static}li.row{grid-template-columns:1fr}.due{text-align:left}.due b{display:inline;margin-right:6px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="head-top">
+    <h1>Open settlements</h1>
+    <div class="head-actions">
+      <button id="refreshBtn" type="button" hidden>Refresh list</button>
+      <label class="btn" title="Import marks from my-marks.csv">Import marks CSV<input id="importCsv" type="file" accept=".csv,text/csv" hidden></label>
+      <button id="exportBtn" type="button">Export marks CSV</button>
+    </div>
+  </div>
+  <p class="lede">Every open US class action settlement, soonest deadline first. Check who qualifies on the official site, then let Antigravity pre-fill the form on your computer. You review it and press Submit yourself.</p>
+  <div class="stats" id="stats"><div class="stat"><b>…</b><span>loading settlements</span></div></div>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <div class="ctl">
+    <input type="search" id="q" placeholder="Search settlements" aria-label="Search settlements">
+    <select id="proof" aria-label="Proof">
+      <option value="">Any proof rule</option><option value="No proof needed">No proof needed</option><option value="Proof optional">Proof optional</option><option value="Proof required">Proof required</option>
+    </select>
+    <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+    <select id="statusFilter" aria-label="Status">
+      <option value="open">Unmarked only</option>
+      <option value="all">All (incl. filed &amp; skipped)</option>
+      <option value="filed">Filed only</option>
+      <option value="skip">Skipped only</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="onlynew">New this week</label>
+  </div>
+</div></div>
+
+<section class="watch"><div class="wrap">
+  <h2>Your watchlist</h2>
+  <p class="note">Add companies or words you care about (your bank, stores, apps, insurers). Matching settlements show here.</p>
+  <form class="ctl" id="wform">
+    <input type="text" id="wterm" placeholder="e.g. Amazon, T-Mobile, Kroger" aria-label="Watchlist term" style="flex:1 1 220px">
+    <button class="pri" type="submit">Add</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <ul class="list" id="wlist"></ul>
+</div></section>
+
+<section><div class="wrap">
+  <div id="msg" class="note" role="status"></div>
+  <div id="emptyState"></div>
+  <ul class="list" id="list"></ul>
+  <div class="more"><button id="more" hidden>Show more</button></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How to file with Antigravity</h2>
+  <ol>
+    <li>Open the settlement's claim site and make sure you're in the class.</li>
+    <li>Press <b>Copy fill request</b> and paste it into a local Antigravity session (App or IDE) with browser control enabled.</li>
+    <li>Antigravity fills in your contact details from your local profile file and stops. Answer the purchase and eligibility questions yourself, read the sworn statement, and press Submit.</li>
+    <li>Come back here and press <b>Filed</b>.</li>
+  </ol>
+  <details>
+    <summary>Your profile file (one-time setup)</summary>
+    <p class="note">Save this as <code>~/claims/profile.md</code> on your computer and fill it in. It stays local; nothing in this tracker stores personal details.</p>
+    <pre id="profile"></pre>
+    <button id="copyprofile" type="button">Copy template</button>
+  </details>
+</div></section>
+
+<footer><div class="wrap">
+  Data: <a href="https://claimday.96ssg.com/claims/" target="_blank" rel="noopener">Claimday (claimday.96ssg.com)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, refreshed weekly. Not legal advice. Always confirm eligibility and deadlines on the official administrator's site, and file only there. <span id="refreshed"></span> <span id="storageNote"></span>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe = u => typeof u === 'string' && u.startsWith('https://') ? u : '';
+const LS_MARKS = 'open_settlements_marks_v1';
+const LS_WATCH = 'open_settlements_watchlist_v1';
+
+const PROFILE = `# My claims profile
+Use only these details when filling class action claim forms.
+
+Full legal name:
+Other names used (maiden, previous):
+Mailing address:
+Previous addresses (last 5 years):
+Email for claims:
+Phone:
+Date of birth (only if a form requires it):
+Preferred payment: (PayPal / Venmo / Zelle / check / prepaid card)
+PayPal or Venmo email/handle:
+
+Never fill in: Social Security number, bank account numbers, passwords.`;
+$('profile').textContent = PROFILE;
+
+let items = [], marks = {}, terms = [], refreshed = '', shown = 60, loaded = false, mode = 'static';
+
+const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const daysLeft = s => s ? Math.round((parse(s) - today()) / 864e5) : null;
+const fmt = s => s ? parse(s).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}) : '';
+
+function toast(t) {
+  const el = $('toast');
+  el.textContent = t;
+  el.classList.add('on');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove('on'), 3000);
+}
+
+function fillRequest(i) {
+  return `Please help me file a class action claim using the browser.
+
+Settlement: ${i.name}
+Official claim site: ${i.site || '(open the details page to find it)'}
+Claim deadline: ${i.deadline || 'see site'}
+
+1. Open the official claim site above in the browser. Only use that site. If it redirects somewhere that doesn't look like the settlement administrator, stop and tell me.
+2. Read my profile at ~/claims/profile.md and fill in only the fields it answers (name, address, email, phone, payment choice).
+3. Do NOT answer questions about what I bought, used, or experienced, or whether I'm in the class. Leave them for me and list them.
+4. Do NOT tick any sworn statement, attestation, or "I certify" box, and NEVER click Submit. Stop when the form is filled.
+5. If there's a CAPTCHA or a claim ID/notice number field, leave it for me.
+6. Tell me what you filled, what you left blank, and anything that looked odd.`;
+}
+
+function rowHTML(i) {
+  const m = marks[i.id], dl = daysLeft(i.deadline), isNew = i.first_seen === refreshed && items.some(x => x.first_seen !== refreshed);
+  const proofCls = i.proof === 'No proof needed' ? 'badge np' : 'badge';
+  const due = i.deadline
+    ? `<div class="due${dl <= 7 ? ' hot' : ''}"><b>${dl < 0 ? 'Expired' : dl === 0 ? 'Today' : dl === 1 ? '1 day left' : dl + ' days left'}</b>${esc(fmt(i.deadline))}</div>`
+    : `<div class="due"><b>No deadline listed</b></div>`;
+  const site = safe(i.site), page = safe(i.page);
+  const statusBadge = m ? `<span class="badge ${m.status === 'filed' ? 'st-filed' : 'st'}">${m.status === 'filed' ? 'Filed' : 'Not for me'}</span>` : '';
+  return `<li class="row${m ? ' done' : ''}" data-id="${esc(i.id)}">
+    <div><div class="name">${esc(i.name)}</div>
+      <div class="meta">${isNew ? '<span class="badge new">New</span>' : ''}${statusBadge}
+      <span class="${proofCls}">${esc(i.proof || 'Proof: check site')}</span><span>${esc(i.category)}</span><span>${esc(i.payout)}</span></div></div>
+    ${due}
+    <div class="acts">
+      ${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">Claim site ↗</a>` : ''}
+      ${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">Who qualifies ↗</a>` : ''}
+      <button type="button" data-a="copy">Copy fill request</button>
+      ${m ? '<button type="button" data-a="undo">Undo</button>' : '<button type="button" data-a="filed">Filed</button><button type="button" data-a="skip">Not for me</button>'}
+    </div></li>`;
+}
+
+const matchesWatch = i => terms.length && terms.some(t => (i.name + ' ' + i.category).toLowerCase().includes(t.toLowerCase()));
+
+function matchesStatus(i, sf) {
+  const m = marks[i.id];
+  if (sf === 'open') return !m;
+  if (sf === 'filed') return m?.status === 'filed';
+  if (sf === 'skip') return m?.status === 'skip';
+  return true;
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase(), proof = $('proof').value, cat = $('cat').value, sf = $('statusFilter').value, onlynew = $('onlynew').checked;
+  const hasOld = items.some(x => x.first_seen !== refreshed);
+  const pass = i => matchesStatus(i, sf)
+    && (!q || (i.name + ' ' + i.category + ' ' + i.payout).toLowerCase().includes(q))
+    && (!proof || i.proof === proof) && (!cat || i.category === cat)
+    && (!onlynew || (hasOld && i.first_seen === refreshed));
+  const list = items.filter(pass);
+  $('list').innerHTML = list.slice(0, shown).map(rowHTML).join('');
+  $('more').hidden = list.length <= shown;
+  $('more').textContent = `Show more (${list.length - shown} left)`;
+
+  if (loaded) {
+    $('msg').textContent = `${list.length} of ${items.length} settlements shown` + (onlynew && !hasOld ? ' (everything is from the initial load)' : '');
+  }
+
+  if (loaded && !list.length && items.length && sf === 'open' && !q && !proof && !cat && !onlynew) {
+    $('emptyState').innerHTML = `<div class="empty">
+      <p><b>You're all caught up.</b> Every currently listed settlement has been marked filed or skipped.</p>
+      <div class="ctl">
+        <button type="button" id="viewFiledBtn">View filed claims (${Object.values(marks).filter(m => m.status === 'filed').length})</button>
+        <button type="button" id="viewAllBtn">Show all ${items.length} settlements</button>
+      </div>
+    </div>`;
+  } else {
+    $('emptyState').innerHTML = '';
+  }
+
+  const w = items.filter(i => matchesWatch(i) && matchesStatus(i, sf === 'open' ? 'open' : 'all'));
+  $('wlist').innerHTML = !terms.length ? '' : w.length ? w.map(rowHTML).join('') : '<li class="note">No matching settlements right now.</li>';
+  $('chips').innerHTML = terms.map((t, k) => `<span class="chip">${esc(t)}<button type="button" data-k="${k}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('');
+
+  const end = 14, active = items.filter(i => !marks[i.id]);
+  const filedCount = Object.values(marks).filter(m => m.status === 'filed').length;
+  const skippedCount = Object.values(marks).filter(m => m.status === 'skip').length;
+  const st = [
+    [active.length, 'open, not filed or skipped', 'open'],
+    [active.filter(i => i.deadline && daysLeft(i.deadline) <= end).length, 'closing within 14 days', 'open'],
+    [active.filter(i => i.proof === 'No proof needed').length, 'need no proof', 'open'],
+    [filedCount, 'filed', 'filed'],
+    [skippedCount, 'skipped', 'skip']
+  ];
+  if (loaded) {
+    $('stats').innerHTML = st.map(([n, l, target]) => `<div class="stat clickable" data-filter="${target}" title="Filter: ${esc(l)}"><b>${n}</b><span>${l}</span></div>`).join('');
+  }
+  $('refreshed').textContent = refreshed ? `List last refreshed ${fmt(refreshed)}.` : '';
+  $('storageNote').textContent = mode === 'server'
+    ? 'Marks saved to my-data/.'
+    : 'Marks saved locally in this browser (use Export/Import marks CSV to move between devices).';
+}
+
+function setItems(doc) {
+  items = Array.isArray(doc?.items) ? doc.items.filter(i => i && typeof i.id === 'string') : [];
+  refreshed = typeof doc?.refreshed === 'string' ? doc.refreshed : '';
+  const cats = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
+  const cur = $('cat').value;
+  $('cat').innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+  $('cat').value = cats.includes(cur) ? cur : '';
+  loaded = true;
+  render();
+}
+
+function saveLocalState() {
+  try {
+    localStorage.setItem(LS_MARKS, JSON.stringify(marks));
+    localStorage.setItem(LS_WATCH, JSON.stringify(terms));
+  } catch {}
+}
+
+function loadLocalState() {
+  try {
+    const rawM = JSON.parse(localStorage.getItem(LS_MARKS) || '{}');
+    if (rawM && typeof rawM === 'object') {
+      marks = {};
+      for (const [k, v] of Object.entries(rawM)) {
+        if (v && (v.status === 'filed' || v.status === 'skip')) marks[k] = v;
+      }
+    }
+    const rawW = JSON.parse(localStorage.getItem(LS_WATCH) || '[]');
+    if (Array.isArray(rawW)) terms = rawW.filter(x => typeof x === 'string' && x.trim());
+  } catch {}
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {headers: {'Content-Type': 'application/json', ...(opts.headers || {})}, ...opts});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function act(id, a) {
+  const i = items.find(x => x.id === id); if (!i) return;
+  if (a === 'copy') {
+    try { await navigator.clipboard.writeText(fillRequest(i)); toast('Fill request copied. Paste it into Antigravity.'); }
+    catch { toast('Copy was blocked. Select the text in the box below.'); showText(fillRequest(i)); }
+    return;
+  }
+  if (mode === 'static') {
+    if (a === 'undo') delete marks[id];
+    else marks[id] = {status: a, at: new Date().toISOString()};
+    saveLocalState();
+    render();
+    return;
+  }
+  try {
+    if (a === 'undo') {
+      await api('/api/marks/' + encodeURIComponent(id), {method: 'DELETE'});
+      delete marks[id];
+    } else {
+      const data = await api('/api/marks/' + encodeURIComponent(id), {method: 'PUT', body: JSON.stringify({status: a})});
+      marks[id] = data.mark;
+    }
+    render();
+  } catch (e) { toast('Could not save: ' + e.message); }
+}
+
+function showText(t) {
+  let d = $('fallback');
+  if (!d) {
+    d = document.createElement('details');
+    d.id = 'fallback';
+    d.open = true;
+    d.innerHTML = '<summary>Fill request</summary><pre></pre>';
+    $('msg').after(d);
+  }
+  d.querySelector('pre').textContent = t;
+  d.open = true;
+}
+
+async function saveTerms(next) {
+  const prev = terms; terms = next; render();
+  if (mode === 'static') { saveLocalState(); return; }
+  try {
+    const data = await api('/api/watchlist', {method: 'PUT', body: JSON.stringify({terms: next})});
+    terms = data.terms;
+    render();
+  } catch (e) {
+    terms = prev; render(); toast('Could not save watchlist: ' + e.message);
+  }
+}
+
+async function doRefresh() {
+  const btn = $('refreshBtn');
+  btn.disabled = true;
+  btn.textContent = 'Refreshing…';
+  try {
+    const data = await api('/api/refresh', {method: 'POST', body: '{}'});
+    setItems(data.settlements);
+    const firstLine = (data.summary || '').split('\n')[0] || 'Settlements refreshed.';
+    toast(firstLine);
+  } catch (e) {
+    toast('Refresh failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Refresh list';
+  }
+}
+
+function csvCell(v) {
+  const s = String(v ?? '');
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function exportMarksCSV() {
+  if (mode === 'server') {
+    window.location.href = '/api/export/marks.csv';
+    return;
+  }
+  const byId = Object.fromEntries(items.map(i => [i.id, i]));
+  const rows = [['id', 'status', 'marked_at', 'name', 'deadline', 'official_claim_site']];
+  const ordered = Object.entries(marks).sort((a, b) => {
+    const sa = a[1].status === 'filed' ? 0 : 1, sb = b[1].status === 'filed' ? 0 : 1;
+    return sa - sb || (a[1].at || '').localeCompare(b[1].at || '') || a[0].localeCompare(b[0]);
+  });
+  for (const [id, m] of ordered) {
+    const it = byId[id] || {};
+    rows.push([id, m.status || '', m.at || '', it.name || '', it.deadline || '', it.site || '']);
+  }
+  const csv = rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'my-marks.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\r' || c === '\n') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+async function importMarksCSVFile(file) {
+  if (!file) return;
+  const text = (await file.text()).replace(/^\uFEFF/, '');
+  const rows = parseCSV(text).filter(r => r.some(c => c.trim()));
+  if (rows.length < 2) { toast('CSV appears empty.'); return; }
+  const hdr = rows[0].map(h => h.trim().toLowerCase());
+  const idIdx = hdr.indexOf('id'), stIdx = hdr.indexOf('status'), atIdx = hdr.indexOf('marked_at');
+  if (idIdx === -1 || stIdx === -1) { toast('CSV must have id and status columns.'); return; }
+  const imported = {};
+  for (const r of rows.slice(1)) {
+    const id = (r[idIdx] || '').trim(), status = (r[stIdx] || '').trim();
+    const at = atIdx >= 0 ? (r[atIdx] || '').trim() : '';
+    if (id && (status === 'filed' || status === 'skip')) imported[id] = {status, at};
+  }
+  const count = Object.keys(imported).length;
+  if (!count) { toast('No valid marks found in CSV.'); return; }
+  if (mode === 'server') {
+    try {
+      const data = await api('/api/import/marks', {method: 'POST', body: JSON.stringify({marks: imported})});
+      marks = data.marks;
+      render();
+      toast(`Imported ${count} marks.`);
+    } catch (e) { toast('Import failed: ' + e.message); }
+  } else {
+    marks = {...marks, ...imported};
+    saveLocalState();
+    render();
+    toast(`Imported ${count} marks into this browser.`);
+  }
+}
+
+document.addEventListener('click', e => {
+  const stat = e.target.closest('.stat[data-filter]');
+  if (stat) { $('statusFilter').value = stat.dataset.filter; shown = 60; render(); return; }
+  const b = e.target.closest('button'); if (!b) return;
+  const row = b.closest('li.row');
+  if (row && b.dataset.a) act(row.dataset.id, b.dataset.a);
+  else if (b.dataset.k !== undefined) saveTerms(terms.filter((_, k) => k !== Number(b.dataset.k)));
+  else if (b.id === 'more') { shown += 60; render(); }
+  else if (b.id === 'refreshBtn') doRefresh();
+  else if (b.id === 'exportBtn') exportMarksCSV();
+  else if (b.id === 'viewFiledBtn') { $('statusFilter').value = 'filed'; shown = 60; render(); }
+  else if (b.id === 'viewAllBtn') { $('statusFilter').value = 'all'; shown = 60; render(); }
+  else if (b.id === 'copyprofile') navigator.clipboard.writeText(PROFILE).then(() => toast('Template copied.'), () => toast('Copy was blocked; select the text above.'));
+});
+
+$('importCsv').addEventListener('change', e => {
+  importMarksCSVFile(e.target.files?.[0]);
+  e.target.value = '';
+});
+
+$('wform').addEventListener('submit', e => {
+  e.preventDefault(); const t = $('wterm').value.trim();
+  if (t && !terms.some(x => x.toLowerCase() === t.toLowerCase())) saveTerms([...terms, t]);
+  $('wterm').value = '';
+});
+
+for (const id of ['q', 'proof', 'cat', 'statusFilter', 'onlynew']) {
+  $(id).addEventListener('input', () => { shown = 60; render(); });
+}
+
+$('msg').textContent = 'Loading settlements…';
+const timer = setTimeout(() => { if (!loaded) $('msg').textContent = "The settlement list can't be reached yet."; }, 10000);
+
+(async () => {
+  try {
+    const state = await api('/api/state');
+    clearTimeout(timer);
+    mode = 'server';
+    $('refreshBtn').hidden = false;
+    marks = state.marks || {};
+    terms = Array.isArray(state.watchlist?.terms) ? state.watchlist.terms : [];
+    setItems(state.settlements || {items: [], refreshed: ''});
+  } catch {
+    try {
+      const res = await fetch('./data/settlements.json', {cache: 'no-store'});
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const doc = await res.json();
+      clearTimeout(timer);
+      mode = 'static';
+      $('refreshBtn').hidden = true;
+      loadLocalState();
+      setItems(doc);
+    } catch (e) {
+      clearTimeout(timer);
+      $('msg').textContent = 'Could not load settlements (' + e.message + ').';
+    }
+  }
+})();
+}
+</script>
+</body>
+</html>

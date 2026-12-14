@@ -1,0 +1,8 @@
+# Keep personal marks, watchlist, profile, and local caches out of git
+my-data/
+data-mirror/
+profile.md
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

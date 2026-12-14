@@ -1,0 +1,12 @@
+Please help me file a class action claim using the browser.
+
+Settlement: <SETTLEMENT NAME>
+Official claim site: <OFFICIAL CLAIM URL>
+Claim deadline: <DEADLINE>
+
+1. Open the official claim site above in the browser. Only use that site. If it redirects somewhere that doesn't look like the settlement administrator, stop and tell me.
+2. Read my profile at ~/claims/profile.md and fill in only the fields it answers (name, address, email, phone, payment choice).
+3. Do NOT answer questions about what I bought, used, or experienced, or whether I'm in the class. Leave them for me and list them.
+4. Do NOT tick any sworn statement, attestation, or "I certify" box, and NEVER click Submit. Stop when the form is filled.
+5. If there's a CAPTCHA or a claim ID/notice number field, leave it for me.
+6. Tell me what you filled, what you left blank, and anything that looked odd.

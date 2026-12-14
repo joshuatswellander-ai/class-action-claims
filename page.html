@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open settlements</title>
+<meta name="claude:search" content="A personal tracker of open US class action settlements, sorted by claim deadline and refreshed weekly. Filter by proof required, category or keyword, keep a watchlist of companies, mark claims filed or skipped, and copy a request that has Claude pre-fill the official claim form for review. Clean journal-style list with deadline countdowns and badges.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mut:light-dark(#5d6170,#a3a6b8);--line:light-dark(#e3e5ec,#262838);--soft:light-dark(#f3f4f8,#161827);--acc:light-dark(#1d2bd8,#8f99ff);--accbg:light-dark(#e9ebff,#1c2154);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#11703c,#6fd69b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:24px;margin-bottom:10px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+header{background:var(--acc);color:#fff;padding:34px 0 26px}
+header a{color:#fff}
+.lede{margin:10px 0 18px;max-width:62ch;opacity:.92}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px}
+.stat b{display:block;font:600 30px/1.1 Spectral,Georgia,serif}.stat span{font-size:14px;opacity:.9}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button,textarea{font:inherit;font-size:16px;color:var(--ink)}
+input[type=search],input[type=text],select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+input[type=search]{flex:1 1 220px}
+label.chk{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px;color:var(--mut)}
+label.chk input{width:18px;height:18px;accent-color:var(--acc)}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+section{padding:22px 0}
+.watch{background:var(--accbg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 12px;font-size:15px}
+.chip button{min-height:32px;padding:0 10px;border:0;background:none;color:var(--mut)}
+.note{color:var(--mut);font-size:14px;margin:6px 0}
+ul.list{list-style:none;margin:0;padding:0}
+li.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:16px 0;border-bottom:1px solid var(--line)}
+li.row.done{opacity:.55}
+.name{font-weight:600;font-size:17px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;color:var(--mut);margin-top:3px}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.badge.np{background:light-dark(#dff5e8,#12301f);color:var(--ok)}
+.badge.new{background:var(--acc);color:#fff}
+.badge.st{background:var(--ink);color:var(--bg)}
+.due{text-align:right;font-size:14px;color:var(--mut);white-space:nowrap}
+.due b{display:block;font-size:17px;color:var(--ink)}
+.due.hot b{color:var(--warn)}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:500}
+.more{text-align:center;padding:16px 0}
+details{background:var(--soft);border-radius:10px;padding:4px 16px;margin:8px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto}
+ol{padding-left:22px}
+#msg{min-height:22px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color:var(--mut)}
+@media(max-width:600px){.bar{position:static}li.row{grid-template-columns:1fr}.due{text-align:left}.due b{display:inline;margin-right:6px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Open settlements</h1>
+  <p class="lede">Every open US class action settlement, soonest deadline first. Check who qualifies on the official site, then let Claude fill in the form. You review it and press Submit yourself.</p>
+  <div class="stats" id="stats"><div class="stat"><b>…</b><span>loading settlements</span></div></div>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <div class="ctl">
+    <input type="search" id="q" placeholder="Search settlements" aria-label="Search settlements">
+    <select id="proof" aria-label="Proof">
+      <option value="">Any proof rule</option><option value="No proof needed">No proof needed</option><option value="Proof optional">Proof optional</option><option value="Proof required">Proof required</option>
+    </select>
+    <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+    <label class="chk"><input type="checkbox" id="onlynew">New this week</label>
+    <label class="chk"><input type="checkbox" id="showdone">Show filed and skipped</label>
+  </div>
+</div></div>
+
+<section class="watch"><div class="wrap">
+  <h2>Your watchlist</h2>
+  <p class="note">Add companies or words you care about (your bank, stores, apps, insurers). Matching settlements show here.</p>
+  <form class="ctl" id="wform">
+    <input type="text" id="wterm" placeholder="e.g. Amazon, T-Mobile, Kroger" aria-label="Watchlist term" style="flex:1 1 220px">
+    <button class="pri" type="submit">Add</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <ul class="list" id="wlist"></ul>
+</div></section>
+
+<section><div class="wrap">
+  <div id="msg" class="note" role="status"></div>
+  <ul class="list" id="list"></ul>
+  <div class="more"><button id="more" hidden>Show more</button></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How to file with Claude</h2>
+  <ol>
+    <li>Open the settlement's claim site and make sure you're in the class.</li>
+    <li>Press <b>Copy fill request</b> and paste it into Claude on your computer with Claude in Chrome turned on.</li>
+    <li>Claude fills in your details from your profile file and stops. Answer the purchase and eligibility questions yourself, read the sworn statement, and press Submit.</li>
+    <li>Come back and press <b>Filed</b>.</li>
+  </ol>
+  <details>
+    <summary>Your profile file (one-time setup)</summary>
+    <p class="note">Save this as <code>claims/profile.md</code> in your home folder and fill it in. It stays on your computer; nothing here stores it.</p>
+    <pre id="profile"></pre>
+    <button id="copyprofile">Copy template</button>
+  </details>
+</div></section>
+
+<footer><div class="wrap">
+  Data: <a href="https://claimday.96ssg.com/claims/">Claimday (claimday.96ssg.com)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, refreshed weekly. Not legal advice. Always confirm eligibility and deadlines on the official administrator's site, and file only there. <span id="refreshed"></span>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe = u => typeof u === 'string' && u.startsWith('https://') ? u : '';
+const PROFILE = `# My claims profile
+Use only these details when filling class action claim forms.
+
+Full legal name:
+Other names used (maiden, previous):
+Mailing address:
+Previous addresses (last 5 years):
+Email for claims:
+Phone:
+Date of birth (only if a form requires it):
+Preferred payment: (PayPal / Venmo / Zelle / check / prepaid card)
+PayPal or Venmo email/handle:
+
+Never fill in: Social Security number, bank account numbers, passwords.`;
+$('profile').textContent = PROFILE;
+
+let items = [], marks = {}, terms = [], refreshed = '', shown = 60, db = null;
+
+const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const daysLeft = s => s ? Math.round((parse(s) - today()) / 864e5) : null;
+const fmt = s => s ? parse(s).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}) : '';
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+
+function fillRequest(i) {
+  return `Please help me file a class action claim, using Claude in Chrome.
+
+Settlement: ${i.name}
+Official claim site: ${i.site || '(open the details page to find it)'}
+Claim deadline: ${i.deadline || 'see site'}
+
+1. Open the official claim site above in Chrome. Only use that site. If it redirects somewhere that doesn't look like the settlement administrator, stop and tell me.
+2. Read my profile at ~/claims/profile.md and fill in only the fields it answers (name, address, email, phone, payment choice).
+3. Do NOT answer questions about what I bought, used, or experienced, or whether I'm in the class. Leave them for me and list them.
+4. Do NOT tick any sworn statement, attestation, or "I certify" box, and NEVER click Submit. Stop when the form is filled.
+5. If there's a CAPTCHA or a claim ID/notice number field, leave it for me.
+6. Tell me what you filled, what you left blank, and anything that looked odd.`;
+}
+
+function rowHTML(i) {
+  const m = marks[i.id], dl = daysLeft(i.deadline), isNew = i.first_seen === refreshed && items.some(x => x.first_seen !== refreshed);
+  const proofCls = i.proof === 'No proof needed' ? 'badge np' : 'badge';
+  const due = i.deadline ? `<div class="due${dl <= 7 ? ' hot' : ''}"><b>${dl <= 0 ? 'Today' : dl === 1 ? '1 day left' : dl + ' days left'}</b>${esc(fmt(i.deadline))}</div>` : `<div class="due"><b>No deadline listed</b></div>`;
+  const site = safe(i.site), page = safe(i.page);
+  return `<li class="row${m ? ' done' : ''}" data-id="${esc(i.id)}">
+    <div><div class="name">${esc(i.name)}</div>
+      <div class="meta">${isNew ? '<span class="badge new">New</span>' : ''}${m ? `<span class="badge st">${m.status === 'filed' ? 'Filed' : 'Not for me'}</span>` : ''}
+      <span class="${proofCls}">${esc(i.proof || 'Proof: check site')}</span><span>${esc(i.category)}</span><span>${esc(i.payout)}</span></div></div>
+    ${due}
+    <div class="acts">
+      ${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">Claim site ↗</a>` : ''}
+      ${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">Who qualifies ↗</a>` : ''}
+      <button data-a="copy">Copy fill request</button>
+      ${m ? '<button data-a="undo">Undo</button>' : '<button data-a="filed">Filed</button><button data-a="skip">Not for me</button>'}
+    </div></li>`;
+}
+
+const matchesWatch = i => terms.length && terms.some(t => (i.name + ' ' + i.category).toLowerCase().includes(t.toLowerCase()));
+
+function render() {
+  const q = $('q').value.trim().toLowerCase(), proof = $('proof').value, cat = $('cat').value, onlynew = $('onlynew').checked, showdone = $('showdone').checked;
+  const hasOld = items.some(x => x.first_seen !== refreshed);
+  const pass = i => (showdone || !marks[i.id])
+    && (!q || (i.name + ' ' + i.category + ' ' + i.payout).toLowerCase().includes(q))
+    && (!proof || i.proof === proof) && (!cat || i.category === cat)
+    && (!onlynew || (hasOld && i.first_seen === refreshed));
+  const list = items.filter(pass);
+  $('list').innerHTML = list.slice(0, shown).map(rowHTML).join('');
+  $('more').hidden = list.length <= shown;
+  $('more').textContent = `Show more (${list.length - shown} left)`;
+  $('msg').textContent = items.length ? `${list.length} of ${items.length} settlements shown` + (onlynew && !hasOld ? ' (everything is new on the first week)' : '') : $('msg').textContent;
+
+  const w = items.filter(i => matchesWatch(i) && (showdone || !marks[i.id]));
+  $('wlist').innerHTML = !terms.length ? '' : w.length ? w.map(rowHTML).join('') : '<li class="note">No open settlements match your watchlist right now.</li>';
+  $('chips').innerHTML = terms.map((t, k) => `<span class="chip">${esc(t)}<button data-k="${k}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('');
+
+  const end = 14, active = items.filter(i => !marks[i.id]);
+  const st = [
+    [active.length, 'open, not filed or skipped'],
+    [active.filter(i => i.deadline && daysLeft(i.deadline) <= end).length, 'closing within 14 days'],
+    [active.filter(i => i.proof === 'No proof needed').length, 'need no proof'],
+    [Object.values(marks).filter(m => m.status === 'filed').length, 'filed']];
+  if (items.length) $('stats').innerHTML = st.map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('refreshed').textContent = refreshed ? `List last refreshed ${fmt(refreshed)}.` : '';
+}
+
+function setItems(doc) {
+  items = Array.isArray(doc?.items) ? doc.items.filter(i => i && typeof i.id === 'string') : [];
+  refreshed = typeof doc?.refreshed === 'string' ? doc.refreshed : '';
+  const cats = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
+  const cur = $('cat').value;
+  $('cat').innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+  $('cat').value = cats.includes(cur) ? cur : '';
+  render();
+}
+
+async function act(id, a) {
+  const i = items.find(x => x.id === id); if (!i) return;
+  if (a === 'copy') {
+    try { await navigator.clipboard.writeText(fillRequest(i)); toast('Fill request copied. Paste it into Claude.'); }
+    catch { toast('Copy was blocked. Select the text in the box that opened.'); showText(fillRequest(i)); }
+    return;
+  }
+  if (!db) { toast('Saving needs the page database, which is not available here.'); return; }
+  const ref = db.doc('marks/' + id);
+  try {
+    if (a === 'undo') { await ref.delete(); delete marks[id]; }
+    else { const m = {status: a, at: new Date().toISOString()}; await ref.set(m); marks[id] = m; }
+    render();
+  } catch (e) { toast('Could not save: ' + (e?.code || 'error')); }
+}
+
+function showText(t) { let d = $('fallback'); if (!d) { d = document.createElement('details'); d.id = 'fallback'; d.open = true; d.innerHTML = '<summary>Fill request</summary><pre></pre>'; $('msg').after(d); } d.querySelector('pre').textContent = t; d.open = true; }
+
+async function saveTerms(next) {
+  if (!db) { toast('Saving needs the page database, which is not available here.'); return; }
+  const prev = terms; terms = next; render();
+  try { await db.doc('prefs/watchlist').set({terms: next}); } catch (e) { terms = prev; render(); toast('Could not save the watchlist.'); }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const row = b.closest('li.row');
+  if (row && b.dataset.a) act(row.dataset.id, b.dataset.a);
+  else if (b.dataset.k !== undefined) saveTerms(terms.filter((_, k) => k !== Number(b.dataset.k)));
+  else if (b.id === 'more') { shown += 60; render(); }
+  else if (b.id === 'copyprofile') navigator.clipboard.writeText(PROFILE).then(() => toast('Template copied.'), () => toast('Copy was blocked; select the text above.'));
+});
+$('wform').addEventListener('submit', e => {
+  e.preventDefault(); const t = $('wterm').value.trim();
+  if (t && !terms.some(x => x.toLowerCase() === t.toLowerCase())) saveTerms([...terms, t]);
+  $('wterm').value = '';
+});
+for (const id of ['q', 'proof', 'cat', 'onlynew', 'showdone']) $(id).addEventListener('input', () => { shown = 60; render(); });
+
+$('msg').textContent = 'Loading settlements…';
+const timer = setTimeout(() => { if (!items.length) $('msg').textContent = "The settlement list can't be reached yet. It will appear when the connection returns."; }, 10000);
+(typeof claude !== 'undefined' && claude.use ? claude.use('db') : Promise.resolve(null)).then(d => {
+  db = d;
+  if (!db) { clearTimeout(timer); $('msg').textContent = 'The settlement list is not available in this view. Open the page on claude.ai while signed in.'; return; }
+  const fail = e => { clearTimeout(timer); $('msg').textContent = 'Could not load the list (' + (e?.code || 'error') + '). Try reloading later.'; };
+  db.doc('lists/current').onSnapshot(s => {
+    if (!s.metadata.fromCache) clearTimeout(timer);
+    if (s.exists) setItems(s.data());
+    else if (!s.metadata.fromCache) $('msg').textContent = 'No settlements loaded yet. The weekly refresh fills this in.';
+  }, fail);
+  db.collection('marks').onSnapshot(s => { marks = {}; for (const d of s.docs) { const v = d.data(); if (v && (v.status === 'filed' || v.status === 'skip')) marks[d.id] = v; } render(); }, fail);
+  db.doc('prefs/watchlist').onSnapshot(s => { const t = s.exists ? s.data().terms : []; terms = Array.isArray(t) ? t.filter(x => typeof x === 'string') : []; render(); }, fail);
+});
+}
+</script>
+</body>
+</html>
